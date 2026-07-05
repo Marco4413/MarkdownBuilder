@@ -197,9 +197,9 @@ export class MarkdownBuilder {
      * @param {Writeable} writeable
      * @param {URL|string|null} [url]
      */
-    WriteLink(elementOrText, url) {
+    WriteLink(writeable, url) {
         const href = url != null ? this.ResolveUrl(url) : "";
-        return this.WriteRaw("[").Write(elementOrText).WriteRaw(`](${href})`);
+        return this.WriteRaw("[").Write(writeable).WriteRaw(`](${href})`);
     }
 
     /**
