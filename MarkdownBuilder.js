@@ -60,7 +60,7 @@ export class MarkdownBuilder {
     }
 
     Build() {
-        this.TrimTrailingWhitespaces();
+        this.#TrimLastLine();
         return this.#lines.join("\n");
     }
 
@@ -107,8 +107,7 @@ export class MarkdownBuilder {
         const lines = text.split("\n");
         for (let i = 0; i < lines.length-1; ++i) {
             this.#lines[this.#lines.length-1] += line;
-            this.#TrimLastLine();
-            this.#lines.push("");
+            this.WriteSoftLine();
         }
         this.#lines[this.#lines.length-1] += lines[lines.length-1];
         return this;
