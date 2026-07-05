@@ -1,7 +1,14 @@
 /**
+ * @typedef {object} ImageStyle
+ * @property {number} [width]
+ * @property {number} [height]
+ * @property {string} [style]
+ */
+
+/**
  * @typedef {object} MarkdownOptions
  * @property {URL|string} [baseUrl]
- * @property {($img: HTMLImageElement) => { width?: number, style?: string }} [getImageStyle]
+ * @property {($img: HTMLImageElement) => ImageStyle} [getImageStyle]
  */
 
 /**
@@ -157,6 +164,25 @@ export class MarkdownBuilder {
         return this.WriteRaw("[").WriteChildNodesOrText(elementOrText).WriteRaw(`](${href})`);
     }
 
+    /**
+     * @param {string} alt
+     * @param {URL|string|null} [src]
+     * @param {ImageStyle} [style]
+     */
+    WriteImage(alt, src=null, style={}) {
+        const href = src != null ? this.ResolveUrl(src) : "";
+
+        if ((style.width ?? style.height ?? style.style) != null) {
+            this.WriteRaw(`<img src="${href}" alt="${alt}"`);
+            if (style.width  != null) this.WriteRaw(` width="${style.width}px"`);
+            if (style.height != null) this.WriteRaw(` height="${style.height}px"`);
+            if (style.style  != null) this.WriteRaw(` style="${style.style}px"`);
+            return this.WriteRaw(">");
+        }
+
+        return this.WriteRaw("![").WriteChildNodesOrText(alt).WriteRaw(`](${href})`);
+    }
+
     /** @param {ListKind} kind */
     PushList(kind) {
         this.#lists.push({ kind, itemIndex: 1 })
@@ -282,19 +308,30 @@ MarkdownBuilder
     })
     .RegisterElementWriter("img",    (self, $el) => {
         const alt = $el.getAttribute("alt") ?? "";
-        const src = $el.hasAttribute("src") ? self.ResolveUrl($el.getAttribute("src")) : "";
+        const src = $el.getAttribute("src");
 
-        let width = 192;
-        let style = "";
+        /** @type {ImageStyle} */
+        const style = {
+            width: 192,
+            style: "",
+        };
 
         if (self.options.getImageStyle != null) {
             const imageStyle = self.options.getImageStyle($el);
-            width = imageStyle.width ?? width;
-            style = imageStyle.style ?? style;
+            for (const styleKey of Object.keys(imageStyle)) {
+                if (imageStyle[styleKey] !== undefined) {
+                    style[styleKey] = imageStyle[styleKey];
+                }
+            }
         }
 
-        const aspectRatio = $el.naturalWidth > 0 ? $el.naturalHeight / $el.naturalWidth : 0;
-        const height = aspectRatio * width;
+        if (style.height == null && style.width != null) {
+            const aspectRatio = $el.naturalWidth > 0 ? $el.naturalHeight / $el.naturalWidth : 0;
+            style.height = aspectRatio * style.width;
+        } else if (style.width == null && style.height != null) {
+            const aspectRatio = $el.naturalHeight > 0 ? $el.naturalWidth / $el.naturalHeight : 0;
+            style.width = aspectRatio * style.height;
+        }
 
-        return self.WriteRaw(`<img src="${src}" alt="${alt}" width="${width}px" height="${height}px" style="${style}">`);
+        return self.WriteImage(alt, src, style);
     });
