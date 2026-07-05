@@ -159,9 +159,14 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {HTMLLIElement} $li */
-    WriteListItem($li) {
-        if (this.#lists.length <= 0) return this.WriteChildNodes($li).WriteSoftLine();
+    /** @param {Element|string} elementOrText */
+    WriteListItem(elementOrText) {
+        if (this.#lists.length <= 0) {
+            return this
+                .WriteChildNodesOrText(elementOrText)
+                .WriteSoftLine();
+        }
+
         const lastListIndex = this.#lists.length-1;
         const list = this.#lists[lastListIndex];
 
@@ -169,7 +174,10 @@ export class MarkdownBuilder {
         const point  = list.kind === "OL" ? `${list.itemIndex}. ` : "- ";
         ++list.itemIndex;
 
-        return this.WriteRaw(`${indent}${point}`).WriteChildNodes($li).WriteSoftLine();
+        return this
+            .WriteRaw(`${indent}${point}`)
+            .WriteChildNodesOrText(elementOrText)
+            .WriteSoftLine();
     }
 
     //----------------------------------------
@@ -180,7 +188,7 @@ export class MarkdownBuilder {
         }
     }
 
-    /** @param {string} href */
+    /** @param {URL|string} href */
     ResolveUrl(href) {
         const baseUrl = this.#options.baseUrl ?? location.href;
         return new URL(href, baseUrl).href;
@@ -188,6 +196,7 @@ export class MarkdownBuilder {
 
     //----------------------------------------
 
+    /** @param {number} n */
     #WriteNLines(n) {
         this.#TrimLastLine();
 
