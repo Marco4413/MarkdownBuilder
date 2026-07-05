@@ -25,11 +25,16 @@ export class MarkdownBuilder {
     /** @type {ListDefinition[]} */
     #lists;
 
+    #bold;
+    #italic;
+
     /** @param {MarkdownOptions} opt taken by reference, may mutate (but shouldn't) */
     constructor(opt={}) {
         this.#options = opt;
         this.#lines = [""];
         this.#lists = [];
+        this.#bold   = false;
+        this.#italic = false;
     }
 
     get options() { return this.#options; }
@@ -68,6 +73,25 @@ export class MarkdownBuilder {
             .replaceAll(/([\\`*_{}[\]()#+\-.!])/g, "\\$1");
         if (lastLine.length <= 0 || /\s$/.test(lastLine))
             text = text.trimStart();
+
+        if (this.#bold || this.#italic) {
+            const startSpaces = /^(\s+).*/g.exec(text)?.at(1) ?? "";
+            const endSpaces   = /.*(\s+)$/g.exec(text)?.at(1) ?? "";
+            text = text.trim();
+            if (text.length <= 0) return this.WriteRaw(startSpaces);
+
+            let command = "";
+            if (this.#bold)   command += "**";
+            if (this.#italic) command += "*";
+
+            return this
+                .WriteRaw(startSpaces)
+                .WriteRaw(command)
+                .WriteRaw(text.trim())
+                .WriteRaw(command)
+                .WriteRaw(endSpaces);
+        }
+
         return this.WriteRaw(text);
     }
 
@@ -96,6 +120,31 @@ export class MarkdownBuilder {
                 this.WriteElement($child);
             }
         }
+        return this;
+    }
+
+    /** @param {Element|string} elementOrText */
+    WriteChildNodesOrText(elementOrText) {
+        if (typeof elementOrText === "string")
+            return this.WriteText(elementOrText);
+        return this.WriteChildNodes(elementOrText);
+    }
+
+    /** @param {Element|string} elementOrText */
+    WriteBold(elementOrText) {
+        const ownsBold = !this.#bold;
+        if (ownsBold) this.#bold = true;
+        this.WriteChildNodesOrText(elementOrText);
+        if (ownsBold) this.#bold = false;
+        return this;
+    }
+
+    /** @param {Element|string} elementOrText */
+    WriteItalic(elementOrText) {
+        const ownsItalic = !this.#italic;
+        if (ownsItalic) this.#italic = true;
+        this.WriteChildNodesOrText(elementOrText);
+        if (ownsItalic) this.#italic = false;
         return this;
     }
 
@@ -202,8 +251,9 @@ MarkdownBuilder
     .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("li",     (self, $el) => self.WriteListItem($el))
-    .RegisterElementWriter("i",      (self, $el) => self.WriteRaw("*").WriteChildNodes($el).WriteRaw("*"))
-    .RegisterElementWriter("b",      (self, $el) => self.WriteRaw("**").WriteChildNodes($el).WriteRaw("**"))
+    .RegisterElementWriter("b",      (self, $el) => self.WriteBold($el))
+    .RegisterElementWriter("i",      (self, $el) => self.WriteItalic($el))
+    .RegisterElementWriter("br",     (self, $el) => self.WriteHardLine())
     .RegisterElementWriter("input",  (self, $el) => self)
     .RegisterElementWriter("script", (self, $el) => self)
     .RegisterElementWriter("canvas", (self, $el) => self)
