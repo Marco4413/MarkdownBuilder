@@ -14,8 +14,16 @@
  */
 
 /**
+ * @typedef {(builder: MarkdownBuilder) => MarkdownBuilder} Writer
+ */
+
+/**
  * @template {Element} T
  * @typedef {(builder: MarkdownBuilder, $element: T) => MarkdownBuilder} ElementWriter
+ */
+
+/**
+ * @typedef {Writer|Element|string} Writeable
  */
 
 export class MarkdownBuilder {
@@ -131,60 +139,65 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {Element|string} elementOrText */
-    WriteChildNodesOrText(elementOrText) {
-        if (typeof elementOrText === "string")
-            return this.WriteText(elementOrText);
-        return this.WriteChildNodes(elementOrText);
+    /** @param {Writeable} writeable */
+    Write(writeable) {
+        if (typeof writeable === "function") {
+            writeable(this);
+            return this;
+        } else if (typeof writeable === "string") {
+            return this.WriteText(writeable);
+        }
+
+        return this.WriteChildNodes(writeable);
     }
 
     /**
      * @param {number} level
-     * @param {Element|string} elementOrText
+     * @param {Writeable} writeable
      */
-    WriteHeadingL(level, elementOrText) {
+    WriteHeadingL(level, writeable) {
         let heading = "#".repeat(Math.max(0, level));
         if (heading.length >= 0) heading += " ";
         return this
             .WriteHardLine()
             .WriteRaw(heading)
-            .WriteChildNodesOrText(elementOrText)
+            .Write(writeable)
             .WriteHardLine();
     }
 
-    /** @param {Element|string} elementOrText */
-    WriteParagraph(elementOrText) {
+    /** @param {Writeable} writeable */
+    WriteParagraph(writeable) {
         return this
             .WriteHardLine()
-            .WriteChildNodesOrText(elementOrText)
+            .Write(writeable)
             .WriteHardLine();
     }
 
-    /** @param {Element|string} elementOrText */
-    WriteBold(elementOrText) {
+    /** @param {Writeable} writeable */
+    WriteBold(writeable) {
         const ownsBold = !this.#bold;
         if (ownsBold) this.#bold = true;
-        this.WriteChildNodesOrText(elementOrText);
+        this.Write(writeable);
         if (ownsBold) this.#bold = false;
         return this;
     }
 
-    /** @param {Element|string} elementOrText */
-    WriteItalic(elementOrText) {
+    /** @param {Writeable} writeable */
+    WriteItalic(writeable) {
         const ownsItalic = !this.#italic;
         if (ownsItalic) this.#italic = true;
-        this.WriteChildNodesOrText(elementOrText);
+        this.Write(writeable);
         if (ownsItalic) this.#italic = false;
         return this;
     }
 
     /**
-     * @param {Element|string} elementOrText
+     * @param {Writeable} writeable
      * @param {URL|string|null} [url]
      */
     WriteLink(elementOrText, url) {
         const href = url != null ? this.ResolveUrl(url) : "";
-        return this.WriteRaw("[").WriteChildNodesOrText(elementOrText).WriteRaw(`](${href})`);
+        return this.WriteRaw("[").Write(elementOrText).WriteRaw(`](${href})`);
     }
 
     /**
@@ -203,7 +216,7 @@ export class MarkdownBuilder {
             return this.WriteRaw(">");
         }
 
-        return this.WriteRaw("![").WriteChildNodesOrText(alt).WriteRaw(`](${href})`);
+        return this.WriteRaw("![").WriteText(alt).WriteRaw(`](${href})`);
     }
 
     /** @param {ListKind} kind */
@@ -217,11 +230,11 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {Element|string} elementOrText */
-    WriteListItem(elementOrText) {
+    /** @param {Writeable} writeable */
+    WriteListItem(writeable) {
         if (this.#lists.length <= 0) {
             return this
-                .WriteChildNodesOrText(elementOrText)
+                .Write(writeable)
                 .WriteSoftLine();
         }
 
@@ -234,7 +247,7 @@ export class MarkdownBuilder {
 
         return this
             .WriteRaw(`${indent}${point}`)
-            .WriteChildNodesOrText(elementOrText)
+            .Write(writeable)
             .WriteSoftLine();
     }
 
