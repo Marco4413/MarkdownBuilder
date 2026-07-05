@@ -148,6 +148,15 @@ export class MarkdownBuilder {
         return this;
     }
 
+    /**
+     * @param {Element|string} elementOrText
+     * @param {URL|string|null} [url]
+     */
+    WriteLink(elementOrText, url) {
+        const href = url != null ? this.ResolveUrl(url) : "";
+        return this.WriteRaw("[").WriteChildNodesOrText(elementOrText).WriteRaw(`](${href})`);
+    }
+
     /** @param {ListKind} kind */
     PushList(kind) {
         this.#lists.push({ kind, itemIndex: 1 })
@@ -266,13 +275,10 @@ MarkdownBuilder
     .RegisterElementWriter("input",  (self, $el) => self)
     .RegisterElementWriter("script", (self, $el) => self)
     .RegisterElementWriter("canvas", (self, $el) => self)
+    .RegisterElementWriter("a",      (self, $el) => self.WriteLink($el, $el.getAttribute("href")))
     .RegisterElementWriter("div",    (self, $el) => {
         if ($el.hasAttribute("vr")) return self.WriteRaw("|");
         return self.WriteChildNodes($el).WriteHardLine();
-    })
-    .RegisterElementWriter("a",      (self, $el) => {
-        const href = $el.hasAttribute("href") ? self.ResolveUrl($el.getAttribute("href")) : "";
-        return self.WriteRaw("[").WriteChildNodes($el).WriteRaw(`](${href})`);
     })
     .RegisterElementWriter("img",    (self, $el) => {
         const alt = $el.getAttribute("alt") ?? "";
