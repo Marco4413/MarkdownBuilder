@@ -37,10 +37,10 @@ export class MarkdownBuilder {
     #lines;
 
     /** @typedef {"OL"|"UL"} ListKind */
-    /** @typedef {{ kind: ListKind, itemIndex: number }} ListDefinition */
+    /** @typedef {{ kind: ListKind, itemIndex: number, indent: number }} ListDefinition */
 
-    /** @type {ListDefinition[]} */
-    #lists;
+    /** @type {ListDefinition|null} */
+    #list;
 
     #bold;
     #italic;
@@ -49,7 +49,7 @@ export class MarkdownBuilder {
     constructor(opt={}) {
         this.#options = opt;
         this.#lines = [""];
-        this.#lists = [];
+        this.#list  = null;
         this.#bold   = false;
         this.#italic = false;
     }
@@ -88,7 +88,7 @@ export class MarkdownBuilder {
             .replaceAll(/\s+/g, " ")
             // escape special characters
             .replaceAll(/([\\`*_{}[\]()#+\-.!])/g, "\\$1");
-        if (lastLine.length <= 0 || /\s$/.test(lastLine))
+        if (this.#IsEmptyText(lastLine) || /\s$/.test(lastLine))
             text = text.trimStart();
 
         if (this.#bold || this.#italic) {
@@ -116,9 +116,11 @@ export class MarkdownBuilder {
     WriteRaw(text) {
         const lines = text.split("\n");
         for (let i = 0; i < lines.length-1; ++i) {
+            this.#ReindentLastLine();
             this.#lines[this.#lines.length-1] += line;
             this.WriteSoftLine();
         }
+        this.#ReindentLastLine();
         this.#lines[this.#lines.length-1] += lines[lines.length-1];
         return this;
     }
@@ -219,36 +221,42 @@ export class MarkdownBuilder {
         return this.WriteRaw("![").WriteText(alt).WriteRaw(`](${href})`);
     }
 
-    /** @param {ListKind} kind */
-    PushList(kind) {
-        this.#lists.push({ kind, itemIndex: 1 })
-        return this;
-    }
+    /**
+     * @param {ListKind} kind
+     * @param {Writeable} writeable
+     */
+    WriteListK(kind, writeable) {
+        this.WriteSoftLine();
 
-    PopList() {
-        this.#lists.pop();
+        const prevList = this.#list;
+        const indent = prevList?.indent ?? 0;
+        const list = this.#list = { kind, itemIndex: 1, indent };
+
+        this.Write(writeable)
+
+        this.#list = prevList;
+
+        this.WriteSoftLine();
         return this;
     }
 
     /** @param {Writeable} writeable */
     WriteListItem(writeable) {
-        if (this.#lists.length <= 0) {
+        const list = this.#list;
+        if (list == null) {
             return this
                 .Write(writeable)
                 .WriteSoftLine();
         }
 
-        const lastListIndex = this.#lists.length-1;
-        const list = this.#lists[lastListIndex];
-
-        const indent = "  ".repeat(lastListIndex);
-        const point  = list.kind === "OL" ? `${list.itemIndex}. ` : "- ";
+        const point = list.kind === "OL" ? `${list.itemIndex}. ` : "- ";
+        this.WriteRaw(point);
+        list.indent += point.length;
+        this.Write(writeable);
+        list.indent -= point.length;
+        this.WriteSoftLine();
         ++list.itemIndex;
-
-        return this
-            .WriteRaw(`${indent}${point}`)
-            .Write(writeable)
-            .WriteSoftLine();
+        return this;
     }
 
     //----------------------------------------
@@ -274,7 +282,7 @@ export class MarkdownBuilder {
         let linesCount = 0;
         for (let i = this.#lines.length-1; i >= 0; --i) {
             if (linesCount >= n) break;
-            if (this.#lines[i] === "") ++linesCount;
+            if (this.#IsEmptyText(this.#lines[i])) ++linesCount;
             else break;
         }
         for (let i = linesCount; i < n; ++i) {
@@ -286,6 +294,18 @@ export class MarkdownBuilder {
     #TrimLastLine() {
         const lastIndex = this.#lines.length-1;
         this.#lines[lastIndex] = this.#lines[lastIndex].trimEnd();
+    }
+
+    #ReindentLastLine() {
+        const lastIndex = this.#lines.length-1;
+        if (this.#IsEmptyText(this.#lines[lastIndex])) {
+            this.#lines[lastIndex] = " ".repeat(this.#list?.indent ?? 0)
+        }
+    }
+
+    /** @param {string} text */
+    #IsEmptyText(text) {
+        return text.trimEnd().length <= 0;
     }
 
     //----------------------------------------
@@ -320,14 +340,14 @@ export class MarkdownBuilder {
 
 MarkdownBuilder
     .RegisterElementWriter("hr",     (self, $el) => self.WriteSeparator())
-    .RegisterElementWriter("ul",     (self, $el) => self.WriteSoftLine().PushList("UL").WriteChildNodes($el).PopList().WriteSoftLine())
-    .RegisterElementWriter("ol",     (self, $el) => self.WriteSoftLine().PushList("OL").WriteChildNodes($el).PopList().WriteSoftLine())
     .RegisterElementWriter("h1",     (self, $el) => self.WriteHeadingL(1, $el))
     .RegisterElementWriter("h2",     (self, $el) => self.WriteHeadingL(2, $el))
     .RegisterElementWriter("h3",     (self, $el) => self.WriteHeadingL(3, $el))
     .RegisterElementWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
     .RegisterElementWriter("body",   (self, $el) => self.WriteParagraph($el))
     .RegisterElementWriter("p",      (self, $el) => self.WriteParagraph($el))
+    .RegisterElementWriter("ul",     (self, $el) => self.WriteListK("UL", $el))
+    .RegisterElementWriter("ol",     (self, $el) => self.WriteListK("OL", $el))
     .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("li",     (self, $el) => self.WriteListItem($el))
