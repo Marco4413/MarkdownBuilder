@@ -137,6 +137,28 @@ export class MarkdownBuilder {
         return this.WriteChildNodes(elementOrText);
     }
 
+    /**
+     * @param {number} level
+     * @param {Element|string} elementOrText
+     */
+    WriteHeadingL(level, elementOrText) {
+        let heading = "#".repeat(Math.max(0, level));
+        if (heading.length >= 0) heading += " ";
+        return this
+            .WriteHardLine()
+            .WriteRaw(heading)
+            .WriteChildNodesOrText(elementOrText)
+            .WriteHardLine();
+    }
+
+    /** @param {Element|string} elementOrText */
+    WriteParagraph(elementOrText) {
+        return this
+            .WriteHardLine()
+            .WriteChildNodesOrText(elementOrText)
+            .WriteHardLine();
+    }
+
     /** @param {Element|string} elementOrText */
     WriteBold(elementOrText) {
         const ownsBold = !this.#bold;
@@ -284,14 +306,14 @@ export class MarkdownBuilder {
 
 MarkdownBuilder
     .RegisterElementWriter("hr",     (self, $el) => self.WriteSeparator())
-    .RegisterElementWriter("h1",     (self, $el) => self.WriteRaw("# ").WriteChildNodes($el).WriteHardLine())
-    .RegisterElementWriter("h2",     (self, $el) => self.WriteRaw("## ").WriteChildNodes($el).WriteHardLine())
-    .RegisterElementWriter("h3",     (self, $el) => self.WriteRaw("### ").WriteChildNodes($el).WriteHardLine())
-    .RegisterElementWriter("h4",     (self, $el) => self.WriteRaw("#### ").WriteChildNodes($el).WriteHardLine())
-    .RegisterElementWriter("body",   (self, $el) => self.WriteChildNodes($el).WriteHardLine())
-    .RegisterElementWriter("p",      (self, $el) => self.WriteChildNodes($el).WriteHardLine())
     .RegisterElementWriter("ul",     (self, $el) => self.WriteSoftLine().PushList("UL").WriteChildNodes($el).PopList().WriteSoftLine())
     .RegisterElementWriter("ol",     (self, $el) => self.WriteSoftLine().PushList("OL").WriteChildNodes($el).PopList().WriteSoftLine())
+    .RegisterElementWriter("h1",     (self, $el) => self.WriteHeadingL(1, $el))
+    .RegisterElementWriter("h2",     (self, $el) => self.WriteHeadingL(2, $el))
+    .RegisterElementWriter("h3",     (self, $el) => self.WriteHeadingL(3, $el))
+    .RegisterElementWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
+    .RegisterElementWriter("body",   (self, $el) => self.WriteParagraph($el))
+    .RegisterElementWriter("p",      (self, $el) => self.WriteParagraph($el))
     .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("li",     (self, $el) => self.WriteListItem($el))
@@ -304,7 +326,7 @@ MarkdownBuilder
     .RegisterElementWriter("a",      (self, $el) => self.WriteLink($el, $el.getAttribute("href")))
     .RegisterElementWriter("div",    (self, $el) => {
         if ($el.hasAttribute("vr")) return self.WriteRaw("|");
-        return self.WriteChildNodes($el).WriteHardLine();
+        return self.WriteParagraph($el);
     })
     .RegisterElementWriter("img",    (self, $el) => {
         const alt = $el.getAttribute("alt") ?? "";
