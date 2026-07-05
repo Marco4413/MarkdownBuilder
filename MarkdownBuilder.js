@@ -14,12 +14,12 @@
  */
 
 /**
- * @typedef {(builder: MarkdownBuilder) => MarkdownBuilder} Writer
+ * @typedef {(self: MarkdownBuilder) => MarkdownBuilder} Writer
  */
 
 /**
  * @template {Element} T
- * @typedef {(builder: MarkdownBuilder, $element: T) => MarkdownBuilder} ElementWriter
+ * @typedef {(self: MarkdownBuilder, $element: T) => MarkdownBuilder} ElementWriter
  */
 
 /**
