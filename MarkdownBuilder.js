@@ -29,6 +29,8 @@
 /** @type {ElementWriter<Element>} */
 export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
 
+/** @typedef {"OL"|"UL"} ListKind */
+
 export class MarkdownBuilder {
     /** @type {Map<string, ElementWriter<Element>>} */
     #localWriters;
@@ -42,7 +44,6 @@ export class MarkdownBuilder {
      */
     #lines;
 
-    /** @typedef {"OL"|"UL"} ListKind */
     /** @typedef {{ kind: ListKind, itemIndex: number, indent: number }} ListDefinition */
 
     /** @type {ListDefinition|null} */
@@ -121,6 +122,7 @@ export class MarkdownBuilder {
     WriteRaw(text) {
         const lines = text.split("\n");
         for (let i = 0; i < lines.length-1; ++i) {
+            const line = lines[i];
             this.#ReindentLastLine();
             this.#lines[this.#lines.length-1] += line;
             this.WriteSoftLine();
@@ -138,7 +140,7 @@ export class MarkdownBuilder {
             if ($child.tagName == null) {
                 if (nodeName !== "#TEXT")
                     console.warn(`node '${nodeName}' not handled`);
-                this.WriteText($child.textContent);
+                this.WriteText($child.textContent ?? "");
             } else {
                 this.WriteElement($child);
             }
