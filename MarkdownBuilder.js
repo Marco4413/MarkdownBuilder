@@ -125,7 +125,7 @@ export class MarkdownBuilder {
             const line = lines[i];
             this.#ReindentLastLine();
             this.#lines[this.#lines.length-1] += line;
-            this.WriteSoftLine();
+            this.#WriteLine();
         }
         this.#ReindentLastLine();
         this.#lines[this.#lines.length-1] += lines[lines.length-1];
@@ -284,8 +284,6 @@ export class MarkdownBuilder {
 
     /** @param {number} n */
     #WriteNLines(n) {
-        this.#TrimLastLine();
-
         let linesCount = 0;
         for (let i = this.#lines.length-1; i >= 0; --i) {
             if (linesCount >= n) break;
@@ -293,8 +291,14 @@ export class MarkdownBuilder {
             else break;
         }
         for (let i = linesCount; i < n; ++i) {
-            this.#lines.push("");
+            this.#WriteLine();
         }
+        return this;
+    }
+
+    #WriteLine() {
+        this.#TrimLastLine();
+        this.#lines.push("");
         return this;
     }
 
@@ -306,7 +310,7 @@ export class MarkdownBuilder {
     #ReindentLastLine() {
         const lastIndex = this.#lines.length-1;
         if (this.#IsEmptyText(this.#lines[lastIndex])) {
-            this.#lines[lastIndex] = " ".repeat(this.#list?.indent ?? 0)
+            this.#lines[lastIndex] = " ".repeat(this.#list?.indent ?? 0);
         }
     }
 
