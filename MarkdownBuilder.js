@@ -26,7 +26,13 @@
  * @typedef {Writer|Element|string} Writeable
  */
 
+/** @type {ElementWriter<Element>} */
+export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
+
 export class MarkdownBuilder {
+    /** @type {Map<string, ElementWriter<Element>>} */
+    #localWriters;
+
     /** @type {MarkdownOptions} */
     #options;
 
@@ -47,6 +53,7 @@ export class MarkdownBuilder {
 
     /** @param {MarkdownOptions} opt taken by reference, may mutate (but shouldn't) */
     constructor(opt={}) {
+        this.#localWriters = new Map();
         this.#options = opt;
         this.#lines = [""];
         this.#list  = null;
@@ -59,13 +66,11 @@ export class MarkdownBuilder {
     /** @param {HTMLElement} $el */
     WriteElement($el) {
         const tagName = $el.tagName.toUpperCase();
-        const elementWriter = MarkdownBuilder.GetElementWriter(tagName);
-        if (elementWriter != null) {
-            elementWriter(this, $el);
-        } else {
-            console.warn(`tag '${tagName}' not handled`);
-            this.WriteChildNodes($el);
+        const writer = this.GetElementWriter(tagName);
+        if (writer === DefaultElementWriter) {
+            console.warn(`tag '${tagName}' is using the default element writer`);
         }
+        writer(this, $el);
         return this;
     }
 
@@ -310,8 +315,41 @@ export class MarkdownBuilder {
 
     //----------------------------------------
 
+    /**
+     * @template {keyof HTMLElementTagNameMap} K
+     * @template {ElementWriter<HTMLElementTagNameMap[K]>} F
+     * @param {K} tagName
+     * @param {(writer: F) => F} createOverride
+     */
+    OverrideElementWriter(tagName, createOverride) {
+        const writer = this.GetElementWriter(tagName);
+        this.#localWriters.set(tagName.toUpperCase(), createOverride(writer));
+        return this;
+    }
+
+    /**
+     * @template {keyof HTMLElementTagNameMap} K
+     * @param {K} tagName
+     * @param {ElementWriter<HTMLElementTagNameMap[K]>} writer
+     */
+    SetElementWriter(tagName, writer) {
+        this.#localWriters.set(tagName.toUpperCase(), writer);
+        return this;
+    }
+
+    /**
+     * @template {keyof HTMLElementTagNameMap} K
+     * @param {K} tagName
+     * @returns {ElementWriter<HTMLElementTagNameMap[K]>}
+     */
+    GetElementWriter(tagName) {
+        return this.#localWriters.get(tagName.toUpperCase()) ?? MarkdownBuilder.GetElementWriter(tagName);
+    }
+
+    //----------------------------------------
+
     /** @type {Map<string, ElementWriter<Element>>} */
-    static #elementWriters = new Map();
+    static #globalWriters = new Map();
 
     /**
      * @template {keyof HTMLElementTagNameMap} K
@@ -319,22 +357,22 @@ export class MarkdownBuilder {
      * @param {ElementWriter<HTMLElementTagNameMap[K]>} writer
      */
     static RegisterElementWriter(tagName, writer) {
-        if (MarkdownBuilder.GetElementWriter(tagName) != null) {
-            const message = `overwriting existing '${tagName}' writer`;
+        if (MarkdownBuilder.GetElementWriter(tagName) !== DefaultElementWriter) {
+            const message = `overwriting existing '${tagName}' global writer, use builder.OverrideElementWriter() instead`;
             console.warn(message);
             console.trace(message);
         }
-        MarkdownBuilder.#elementWriters.set(tagName.toUpperCase(), writer);
+        MarkdownBuilder.#globalWriters.set(tagName.toUpperCase(), writer);
         return MarkdownBuilder;
     }
 
     /**
      * @template {keyof HTMLElementTagNameMap} K
      * @param {K} tagName
-     * @returns {ElementWriter<HTMLElementTagNameMap[K]>|null}
+     * @returns {ElementWriter<HTMLElementTagNameMap[K]>}
      */
     static GetElementWriter(tagName) {
-        return MarkdownBuilder.#elementWriters.get(tagName.toUpperCase()) ?? null;
+        return MarkdownBuilder.#globalWriters.get(tagName.toUpperCase()) ?? DefaultElementWriter;
     }
 }
 
