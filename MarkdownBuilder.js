@@ -1,4 +1,5 @@
 /* MIT Copyright (c) 2026 [Marco4413](https://github.com/Marco4413) */
+/// <reference path="./MarkdownBuilder.d.ts"/>
 // @ts-check
 
 /**
