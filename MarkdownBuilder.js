@@ -233,7 +233,7 @@ export class MarkdownBuilder {
      * @param {Writeable} writeable
      */
     WriteListK(kind, writeable) {
-        this.WriteSoftLine();
+        this.WriteHardLine();
 
         const prevList = this.#list;
         const indent = prevList?.indent ?? 0;
@@ -243,7 +243,7 @@ export class MarkdownBuilder {
 
         this.#list = prevList;
 
-        this.WriteSoftLine();
+        this.WriteHardLine();
         return this;
     }
 
