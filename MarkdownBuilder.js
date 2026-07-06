@@ -1,4 +1,5 @@
 /* MIT Copyright (c) 2026 [Marco4413](https://github.com/Marco4413) */
+// @ts-check
 
 /**
  * @typedef {object} ImageStyle
@@ -15,6 +16,7 @@
 
 /**
  * @typedef {(self: MarkdownBuilder) => MarkdownBuilder} Writer
+ * @typedef {Writer|Element|string} Writeable
  */
 
 /**
@@ -23,7 +25,8 @@
  */
 
 /**
- * @typedef {Writer|Element|string} Writeable
+ * @template {Element} T
+ * @typedef {(writer: ElementWriter<T>) => ElementWriter<T>} ElementWriterOverride
  */
 
 /** @type {ElementWriter<Element>} */
@@ -52,7 +55,7 @@ export class MarkdownBuilder {
     #bold;
     #italic;
 
-    /** @param {MarkdownOptions} opt taken by reference, may mutate (but shouldn't) */
+    /** @param {MarkdownOptions} [opt] taken by reference, may mutate (but shouldn't) */
     constructor(opt={}) {
         this.#localWriters = new Map();
         this.#options = opt;
@@ -67,6 +70,7 @@ export class MarkdownBuilder {
     /** @param {HTMLElement} $el */
     WriteElement($el) {
         const tagName = $el.tagName.toUpperCase();
+        // @ts-ignore
         const writer = this.GetElementWriter(tagName);
         if (writer === DefaultElementWriter) {
             console.warn(`tag '${tagName}' is using the default element writer`);
@@ -137,11 +141,13 @@ export class MarkdownBuilder {
         for (const $child of $el.childNodes) {
             const nodeName = $child.nodeName.toUpperCase();
             if (nodeName === "#COMMENT") continue;
+            // @ts-ignore
             if ($child.tagName == null) {
                 if (nodeName !== "#TEXT")
                     console.warn(`node '${nodeName}' not handled`);
                 this.WriteText($child.textContent ?? "");
             } else {
+                // @ts-ignore
                 this.WriteElement($child);
             }
         }
@@ -347,13 +353,15 @@ export class MarkdownBuilder {
 
     /**
      * @template {keyof HTMLElementTagNameMap} K
-     * @template {ElementWriter<HTMLElementTagNameMap[K]>} F
      * @param {K} tagName
-     * @param {(writer: F) => F} createOverride
+     * @param {(writer: ElementWriter<HTMLElementTagNameMap[K]>) => ElementWriter<HTMLElementTagNameMap[K]>} override
      */
-    OverrideElementWriter(tagName, createOverride) {
+    OverrideElementWriter(tagName, override) {
         const writer = this.GetElementWriter(tagName);
-        this.#localWriters.set(tagName.toUpperCase(), createOverride(writer));
+        this.#localWriters.set(
+                tagName.toUpperCase(),
+                /** @type {ElementWriter<Element>} */
+                (override(writer)));
         return this;
     }
 
@@ -363,7 +371,10 @@ export class MarkdownBuilder {
      * @param {ElementWriter<HTMLElementTagNameMap[K]>} writer
      */
     SetElementWriter(tagName, writer) {
-        this.#localWriters.set(tagName.toUpperCase(), writer);
+        this.#localWriters.set(
+                tagName.toUpperCase(),
+                /** @type {ElementWriter<Element>} */
+                (writer));
         return this;
     }
 
@@ -392,7 +403,10 @@ export class MarkdownBuilder {
             console.warn(message);
             console.trace(message);
         }
-        MarkdownBuilder.#globalWriters.set(tagName.toUpperCase(), writer);
+        MarkdownBuilder.#globalWriters.set(
+                tagName.toUpperCase(),
+                /** @type {ElementWriter<Element>} */
+                (writer));
         return MarkdownBuilder;
     }
 
@@ -444,11 +458,9 @@ MarkdownBuilder
 
         if (self.options.getImageStyle != null) {
             const imageStyle = self.options.getImageStyle($el);
-            for (const styleKey of Object.keys(imageStyle)) {
-                if (imageStyle[styleKey] !== undefined) {
-                    style[styleKey] = imageStyle[styleKey];
-                }
-            }
+            if (imageStyle.width  !== undefined) style.width  = imageStyle.width;
+            if (imageStyle.height !== undefined) style.height = imageStyle.height;
+            if (imageStyle.style  !== undefined) style.style  = imageStyle.style;
         }
 
         if (style.height == null && style.width != null) {
