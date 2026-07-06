@@ -266,6 +266,30 @@ export class MarkdownBuilder {
         return this;
     }
 
+    /**
+     * @param {string} text
+     * @param {string} [languageId]
+     */
+    WriteCodeBlock(text, languageId="") {
+        return this
+            .WriteHardLine()
+            .WriteRaw("```")
+            .WriteRaw(languageId)
+            .WriteSoftLine()
+            .WriteRaw(text)
+            .WriteSoftLine()
+            .WriteRaw("```")
+            .WriteHardLine();
+    }
+
+    /** @param {string} text */
+    WriteCode(text) {
+        return this
+            .WriteRaw("`")
+            .WriteRaw(text.replaceAll(/\v/g, " "))
+            .WriteRaw("`")
+    }
+
     //----------------------------------------
 
     TrimTrailingWhitespaces() {
@@ -390,10 +414,12 @@ MarkdownBuilder
     .RegisterElementWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
     .RegisterElementWriter("body",   (self, $el) => self.WriteParagraph($el))
     .RegisterElementWriter("p",      (self, $el) => self.WriteParagraph($el))
+    .RegisterElementWriter("pre",    (self, $el) => self.WriteCodeBlock($el.innerText))
     .RegisterElementWriter("ul",     (self, $el) => self.WriteListK("UL", $el))
     .RegisterElementWriter("ol",     (self, $el) => self.WriteListK("OL", $el))
     .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
+    .RegisterElementWriter("code",   (self, $el) => self.WriteCode($el.innerText))
     .RegisterElementWriter("li",     (self, $el) => self.WriteListItem($el))
     .RegisterElementWriter("b",      (self, $el) => self.WriteBold($el))
     .RegisterElementWriter("i",      (self, $el) => self.WriteItalic($el))
