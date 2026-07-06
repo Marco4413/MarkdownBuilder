@@ -148,65 +148,65 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {Writeable} writeable */
-    Write(writeable) {
-        if (typeof writeable === "function") {
-            writeable(this);
+    /** @param {Writeable} content */
+    Write(content) {
+        if (typeof content === "function") {
+            content(this);
             return this;
-        } else if (typeof writeable === "string") {
-            return this.WriteText(writeable);
+        } else if (typeof content === "string") {
+            return this.WriteText(content);
         }
 
-        return this.WriteChildNodes(writeable);
+        return this.WriteChildNodes(content);
     }
 
     /**
      * @param {number} level
-     * @param {Writeable} writeable
+     * @param {Writeable} content
      */
-    WriteHeadingL(level, writeable) {
+    WriteHeadingL(level, content) {
         let heading = "#".repeat(Math.max(0, level));
         if (heading.length >= 0) heading += " ";
         return this
             .WriteHardLine()
             .WriteRaw(heading)
-            .Write(writeable)
+            .Write(content)
             .WriteHardLine();
     }
 
-    /** @param {Writeable} writeable */
-    WriteParagraph(writeable) {
+    /** @param {Writeable} content */
+    WriteParagraph(content) {
         return this
             .WriteHardLine()
-            .Write(writeable)
+            .Write(content)
             .WriteHardLine();
     }
 
-    /** @param {Writeable} writeable */
-    WriteBold(writeable) {
+    /** @param {Writeable} content */
+    WriteBold(content) {
         const ownsBold = !this.#bold;
         if (ownsBold) this.#bold = true;
-        this.Write(writeable);
+        this.Write(content);
         if (ownsBold) this.#bold = false;
         return this;
     }
 
-    /** @param {Writeable} writeable */
-    WriteItalic(writeable) {
+    /** @param {Writeable} content */
+    WriteItalic(content) {
         const ownsItalic = !this.#italic;
         if (ownsItalic) this.#italic = true;
-        this.Write(writeable);
+        this.Write(content);
         if (ownsItalic) this.#italic = false;
         return this;
     }
 
     /**
-     * @param {Writeable} writeable
+     * @param {Writeable} content
      * @param {URL|string|null} [url]
      */
-    WriteLink(writeable, url) {
+    WriteLink(content, url) {
         const href = url != null ? this.ResolveUrl(url) : "";
-        return this.WriteRaw("[").Write(writeable).WriteRaw(`](${href})`);
+        return this.WriteRaw("[").Write(content).WriteRaw(`](${href})`);
     }
 
     /**
@@ -230,16 +230,16 @@ export class MarkdownBuilder {
 
     /**
      * @param {ListKind} kind
-     * @param {Writeable} writeable
+     * @param {Writeable} content
      */
-    WriteListK(kind, writeable) {
+    WriteListK(kind, content) {
         this.WriteHardLine();
 
         const prevList = this.#list;
         const indent = prevList?.indent ?? 0;
-        const list = this.#list = { kind, itemIndex: 1, indent };
+        this.#list = { kind, itemIndex: 1, indent };
 
-        this.Write(writeable)
+        this.Write(content)
 
         this.#list = prevList;
 
@@ -247,19 +247,19 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {Writeable} writeable */
-    WriteListItem(writeable) {
+    /** @param {Writeable} content */
+    WriteListItem(content) {
         const list = this.#list;
         if (list == null) {
             return this
-                .Write(writeable)
+                .Write(content)
                 .WriteSoftLine();
         }
 
         const point = list.kind === "OL" ? `${list.itemIndex}. ` : "- ";
         this.WriteRaw(point);
         list.indent += point.length;
-        this.Write(writeable);
+        this.Write(content);
         list.indent -= point.length;
         this.WriteSoftLine();
         ++list.itemIndex;
