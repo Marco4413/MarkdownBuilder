@@ -12,12 +12,12 @@ export interface MarkdownOptions {
 }
 
 export type Writer = (self: MarkdownBuilder) => MarkdownBuilder;
-export type Writeable = Writer|Element|string;
+export type Writeable = Writer|Node|string;
 
-export type ElementWriter<T extends Element> = (self: MarkdownBuilder, $element: T) => MarkdownBuilder;
-export type ElementWriterOverride<T extends Element> = (writer: ElementWriter<T>) => ElementWriter<T>;
+export type ElementWriter<T extends HTMLElement> = (self: MarkdownBuilder, $element: T) => MarkdownBuilder;
+export type ElementWriterOverride<T extends HTMLElement> = (writer: ElementWriter<T>) => ElementWriter<T>;
 
-export const DefaultElementWriter: ElementWriter<Element>;
+export const DefaultElementWriter: ElementWriter<HTMLElement>;
 
 export type ListKind = "OL"|"UL";
 
@@ -60,19 +60,19 @@ export class MarkdownBuilder {
     //----------------------------------------
 
     OverrideElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, override: ElementWriterOverride<HTMLElementTagNameMap[K]>): this;
-    OverrideElementWriter(tagName: string, override: ElementWriterOverride<Element>): this;
+    OverrideElementWriter(tagName: string, override: ElementWriterOverride<HTMLElement>): this;
 
     SetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): this;
-    SetElementWriter(tagName: string, writer: ElementWriter<Element>): this;
+    SetElementWriter(tagName: string, writer: ElementWriter<HTMLElement>): this;
 
     GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
-    GetElementWriter(tagName: string): ElementWriter<Element>;
+    GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
 
     //----------------------------------------
 
     static RegisterElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): typeof MarkdownBuilder;
-    static RegisterElementWriter(tagName: string, writer: ElementWriter<Element>): typeof MarkdownBuilder;
+    static RegisterElementWriter(tagName: string, writer: ElementWriter<HTMLElement>): typeof MarkdownBuilder;
 
     static GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
-    static GetElementWriter(tagName: string): ElementWriter<Element>;
+    static GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
 }

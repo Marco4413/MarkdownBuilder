@@ -17,26 +17,26 @@
 
 /**
  * @typedef {(self: MarkdownBuilder) => MarkdownBuilder} Writer
- * @typedef {Writer|Element|string} Writeable
+ * @typedef {Writer|Node|string} Writeable
  */
 
 /**
- * @template {Element} T
+ * @template {HTMLElement} T
  * @typedef {(self: MarkdownBuilder, $element: T) => MarkdownBuilder} ElementWriter
  */
 
 /**
- * @template {Element} T
+ * @template {HTMLElement} T
  * @typedef {(writer: ElementWriter<T>) => ElementWriter<T>} ElementWriterOverride
  */
 
-/** @type {ElementWriter<Element>} */
+/** @type {ElementWriter<HTMLElement>} */
 export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
 
 /** @typedef {"OL"|"UL"} ListKind */
 
 export class MarkdownBuilder {
-    /** @type {Map<string, ElementWriter<Element>>} */
+    /** @type {Map<string, ElementWriter<HTMLElement>>} */
     #localWriters;
 
     /** @type {MarkdownOptions} */
@@ -386,7 +386,7 @@ export class MarkdownBuilder {
         const writer = this.GetElementWriter(tagName);
         this.#localWriters.set(
                 tagName.toUpperCase(),
-                /** @type {ElementWriter<Element>} */
+                /** @type {ElementWriter<HTMLElement>} */
                 (override(writer)));
         return this;
     }
@@ -399,7 +399,7 @@ export class MarkdownBuilder {
     SetElementWriter(tagName, writer) {
         this.#localWriters.set(
                 tagName.toUpperCase(),
-                /** @type {ElementWriter<Element>} */
+                /** @type {ElementWriter<HTMLElement>} */
                 (writer));
         return this;
     }
@@ -415,7 +415,7 @@ export class MarkdownBuilder {
 
     //----------------------------------------
 
-    /** @type {Map<string, ElementWriter<Element>>} */
+    /** @type {Map<string, ElementWriter<HTMLElement>>} */
     static #globalWriters = new Map();
 
     /**
@@ -431,7 +431,7 @@ export class MarkdownBuilder {
         }
         MarkdownBuilder.#globalWriters.set(
                 tagName.toUpperCase(),
-                /** @type {ElementWriter<Element>} */
+                /** @type {ElementWriter<HTMLElement>} */
                 (writer));
         return MarkdownBuilder;
     }
