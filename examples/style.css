@@ -1,0 +1,25 @@
+body {
+    margin-bottom: 5em;
+}
+
+.hidden {
+    display: none;
+}
+
+.example-code {
+    display: flex;
+    min-height: 10em;
+
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.example-code > * {
+    margin: -1px;
+    padding: 0.5em;
+    flex-grow: 1;
+
+    overflow: auto;
+
+    border: 2px solid var(--background-color-dark);
+}

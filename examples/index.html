@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown Builder Examples</title>
+
+  <script src="script.js"></script>
+  <link id="style" rel="stylesheet" href="https://marco4413.github.io/static/css/auto.css">
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://marco4413.github.io/static/js/theme-toggle.js"></script>
+  <script
+    src="https://marco4413.github.io/static/js/copyright.js"
+    url="https://github.com/Marco4413/MarkdownBuilder"
+    name="Marco4413"
+    year="2026">
+  </script>
+</head>
+<body>
+  <theme-toggle
+    id="dark-mode"
+    style-id="style"
+    light-href="https://marco4413.github.io/static/css/light.css"
+    dark-href="https://marco4413.github.io/static/css/dark.css"
+    value="Dark Mode ">
+  </theme-toggle>
+
+  <div class="example" script="./scripts/html-to-md.js">
+    <h2>HTML to Markdown</h2>
+    <div class="example-input">
+      <h1>Heading 1</h1>
+      <ul>
+        <li>
+          Item 1
+          <ol>
+            <li>Item 1</li>
+            <li>Item 2</li>
+            <li>Item 3</li>
+          </ol>
+        </li>
+        <li>Item 2</li>
+        <li>Item 3</li>
+      </ul>
+
+      <h2>Heading 2</h2>
+      <pre><code>let x = 2 + 1;<br>console.log(x);</code></pre>
+      <b><code>`markdown's syntax for inline code`</code></b>
+
+      <h3>Heading 3</h3>
+      <p>Circle Area: <var>&pi;</var> x (<var>r</var> x <var>r</var>)</p>
+    </div>
+  </div>
+
+  <div class="example" script="./scripts/from-code.js">
+    <h2>From Code</h2>
+  </div>
+
+  <div class="example" script="./scripts/custom-writers.js" no-input>
+    <h2>Custom Writers</h2>
+    <div class="example-input">
+      I want bold <var>vars</var>,
+      and my password hidden: <password>12345</password>.
+    </div>
+  </div>
+</body>
+</html>
