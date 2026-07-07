@@ -30,11 +30,25 @@ body {
 }
 
 .example-code > * {
-    margin: -1px;
+    margin: 0.2em;
     padding: 0.5em;
     flex-grow: 1;
 
     overflow: auto;
 
+    border-radius: 0.5em;
     border: 2px solid var(--background-color-dark);
+}
+
+div:has(> .example-code-title) {
+    padding: 0.5em;
+}
+
+.example-code-title {
+    margin: 0;
+    padding: 0.5em;
+
+    border-radius: 0.5em;
+    background-color: var(--background-color-dark);
+    text-align: center;
 }

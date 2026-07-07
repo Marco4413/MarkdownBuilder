@@ -50,6 +50,23 @@ function CreateCodeBlock(code, languageId) {
 
 /** @param {Element} $example */
 async function SetupExample($example) {
+    /**
+     * @param {string} title
+     * @param {Element?} $element
+     */
+    function WrapWithTitle(title, $element) {
+        if ($element == null) return null;
+        const $wrapper = document.createElement("div");
+        const $title = document.createElement("h3");
+
+        $title.classList.add("example-code-title");
+        $title.innerText = title;
+        $wrapper.appendChild($title);
+        $wrapper.appendChild($element);
+
+        return { $w: $wrapper, $: $element };
+    }
+
     /** @type {(($input: Element) => Promise<string>|string)?} */
     let runner = null;
 
@@ -68,11 +85,13 @@ async function SetupExample($example) {
         });
     }
 
-    let $input, $scriptInput, $rawInput, $output;
-    $input = $example.querySelector(".example-input");
-    if ($input != null) {
-        $input.classList.toggle("hidden", $example.hasAttribute("no-input"));
-        $code.appendChild($input);
+    let input, scriptInput, rawInput, output;
+
+    // let $input, $scriptInput, $rawInput, $output;
+    input = WrapWithTitle("Input", $example.querySelector(".example-input"));
+    if (input != null) {
+        input.$w.classList.toggle("hidden", $example.hasAttribute("no-input"));
+        $code.appendChild(input.$w);
     }
 
     const script = $example.getAttribute("script");
@@ -96,32 +115,37 @@ async function SetupExample($example) {
             scriptText = scriptMatch[1].trimEnd();
         }
 
-        $scriptInput = CreateCodeBlock(
-                RealignText(scriptText), "javascript");
-        $scriptInput.classList.add("example-script-input");
+        scriptInput = WrapWithTitle("Script", CreateCodeBlock(
+                RealignText(scriptText), "javascript"));
+        scriptInput?.$.classList.add("example-script-input");
     }
 
-    if ($input != null && !$example.hasAttribute("no-raw-input")) {
-        $rawInput = CreateCodeBlock(
-                RealignText($input.innerHTML), "html");
-        $rawInput.classList.add("example-raw-input");
+    if (input != null && !$example.hasAttribute("no-raw-input")) {
+        rawInput = WrapWithTitle("Raw Input", CreateCodeBlock(
+                RealignText(input.$.innerHTML), "html"));
+        rawInput?.$.classList.add("example-raw-input");
     }
 
     let markdown = "";
     try {
         markdown = await runner(
-                $input ?? document.createElement("div"));
+                input?.$ ?? document.createElement("div"));
     } catch (error) {
         console.error(error);
     }
 
-    $output = CreateCodeBlock(markdown, "markdown");
-    $output.classList.add("example-output");
+    output = WrapWithTitle("Output", CreateCodeBlock(markdown, "markdown"));
+    output?.$.classList.add("example-output");
 
-    if ($scriptInput != null) $code.appendChild($scriptInput);
-    if ($input       != null) $code.appendChild($input);
-    if ($rawInput    != null) $code.appendChild($rawInput);
-    if ($output      != null) $code.appendChild($output);
+    // if ($scriptInput != null) $code.appendChild(WrapWithTitle("Script",    $scriptInput));
+    // if ($input       != null) $code.appendChild(WrapWithTitle("Input",     $input));
+    // if ($rawInput    != null) $code.appendChild(WrapWithTitle("Raw Input", $rawInput));
+    // if ($output      != null) $code.appendChild(WrapWithTitle("Output",    $output));
+
+    if (scriptInput != null) $code.appendChild(scriptInput.$w);
+    if (input       != null) $code.appendChild(input.$w);
+    if (rawInput    != null) $code.appendChild(rawInput.$w);
+    if (output      != null) $code.appendChild(output.$w);
 
     return $example;
 };
