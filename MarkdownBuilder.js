@@ -278,23 +278,28 @@ export class MarkdownBuilder {
      * @param {string} [languageId]
      */
     WriteCodeBlock(text, languageId="") {
+        const backticks = this.#ComputeSafeBackticks(text, 3);
         return this
             .WriteHardLine()
-            .WriteRaw("```")
+            .WriteRaw(backticks)
             .WriteRaw(languageId)
             .WriteSoftLine()
             .WriteRaw(text)
             .WriteSoftLine()
-            .WriteRaw("```")
+            .WriteRaw(backticks)
             .WriteHardLine();
     }
 
     /** @param {string} text */
     WriteCode(text) {
+        if (text.startsWith("`")) text = " " + text;
+        if (text.endsWith("`"))   text = text + " ";
+
+        const backticks = this.#ComputeSafeBackticks(text, 1);
         return this
-            .WriteRaw("`")
-            .WriteRaw(text.replaceAll(/\v/g, " "))
-            .WriteRaw("`")
+            .WriteRaw(backticks)
+            .WriteRaw(text.replaceAll(/\n/g, " "))
+            .WriteRaw(backticks)
     }
 
     //----------------------------------------
@@ -312,6 +317,20 @@ export class MarkdownBuilder {
     }
 
     //----------------------------------------
+
+    /**
+     * @param {string} text
+     * @param {number} min
+     */
+    #ComputeSafeBackticks(text, min) {
+        let maxBacktickSeq = 0;
+        for (const match of text.matchAll(/`+/g)) {
+            maxBacktickSeq = Math.max(match[0].length, maxBacktickSeq);
+        }
+
+        const backticks = "`".repeat(Math.max(min, maxBacktickSeq+1));
+        return backticks;
+    }
 
     /** @param {number} n */
     #WriteNLines(n) {
