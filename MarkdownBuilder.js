@@ -292,14 +292,20 @@ export class MarkdownBuilder {
 
     /** @param {string} text */
     WriteCode(text) {
+        let command = "";
+        if (this.#bold)   command += "**";
+        if (this.#italic) command += "*";
+
         if (text.startsWith("`")) text = " " + text;
         if (text.endsWith("`"))   text = text + " ";
 
         const backticks = this.#ComputeSafeBackticks(text, 1);
         return this
+            .WriteRaw(command)
             .WriteRaw(backticks)
             .WriteRaw(text.replaceAll(/\n/g, " "))
             .WriteRaw(backticks)
+            .WriteRaw(command)
     }
 
     //----------------------------------------
