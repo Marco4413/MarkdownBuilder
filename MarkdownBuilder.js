@@ -464,14 +464,10 @@ MarkdownBuilder
     .RegisterElementWriter("b",      (self, $el) => self.WriteBold($el))
     .RegisterElementWriter("i",      (self, $el) => self.WriteItalic($el))
     .RegisterElementWriter("br",     (self, $el) => self.WriteHardLine())
-    .RegisterElementWriter("input",  (self, $el) => self)
     .RegisterElementWriter("script", (self, $el) => self)
     .RegisterElementWriter("canvas", (self, $el) => self)
     .RegisterElementWriter("a",      (self, $el) => self.WriteLink($el, $el.getAttribute("href")))
-    .RegisterElementWriter("div",    (self, $el) => {
-        if ($el.hasAttribute("vr")) return self.WriteRaw("|");
-        return self.WriteParagraph($el);
-    })
+    .RegisterElementWriter("div",    (self, $el) => self.WriteParagraph($el))
     .RegisterElementWriter("img",    (self, $el) => {
         const alt = $el.getAttribute("alt") ?? "";
         const src = $el.getAttribute("src");
