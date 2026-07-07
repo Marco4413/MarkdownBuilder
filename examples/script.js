@@ -53,18 +53,27 @@ async function SetupExample($example) {
     /** @type {(($input: Element) => Promise<string>|string)?} */
     let runner = null;
 
-    const $description = $example.firstElementChild;
-    $description?.remove();
-
     const $code = document.createElement("div");
     $code.classList.add("example-code");
-    MoveChildNodes($example, $code);
+    $example.appendChild($code);
 
-    if ($description != null) {
-        $example.appendChild($description);
+    const $collapse = $example.querySelector(".example-collapse");
+    if ($collapse != null) {
+        $code.classList.add("hidden");
+        $collapse.textContent = ">";
+        $collapse.addEventListener("click", () => {
+            const isHidden = $code.classList.contains("hidden");
+            $collapse.textContent = isHidden ? "|" : ">";
+            $code.classList.toggle("hidden", !isHidden)
+        });
     }
 
-    $example.appendChild($code);
+    let $input, $scriptInput, $rawInput, $output;
+    $input = $example.querySelector(".example-input");
+    if ($input != null) {
+        $input.classList.toggle("hidden", $example.hasAttribute("no-input"));
+        $code.appendChild($input);
+    }
 
     const script = $example.getAttribute("script");
     if (script == null) return $example;
@@ -78,9 +87,6 @@ async function SetupExample($example) {
 
     if (runner == null) return $example;
 
-    const $input = $code.querySelector(".example-input");
-    $input?.classList.toggle("hidden", $example.hasAttribute("no-input"));
-
     if (!$example.hasAttribute("no-script-input")) {
         const SCRIPT_SECTION = /\/\/ @script-start(?:\r\n|\n)(.*)\/\/ @script-end(?:\r\n|\n)/s;
         let scriptText = await fetch(script).then(r => r.text());
@@ -90,21 +96,15 @@ async function SetupExample($example) {
             scriptText = scriptMatch[1].trimEnd();
         }
 
-        const $scriptInput = CreateCodeBlock(
+        $scriptInput = CreateCodeBlock(
                 RealignText(scriptText), "javascript");
         $scriptInput.classList.add("example-script-input");
-        if ($input != null) {
-            $input.insertAdjacentElement("beforebegin", $scriptInput);
-        } else {
-            $code.appendChild($scriptInput);
-        }
     }
 
     if ($input != null && !$example.hasAttribute("no-raw-input")) {
-        const $rawInput = CreateCodeBlock(
+        $rawInput = CreateCodeBlock(
                 RealignText($input.innerHTML), "html");
         $rawInput.classList.add("example-raw-input");
-        $code.appendChild($rawInput);
     }
 
     let markdown = "";
@@ -115,9 +115,13 @@ async function SetupExample($example) {
         console.error(error);
     }
 
-    const $output = CreateCodeBlock(markdown, "markdown");
+    $output = CreateCodeBlock(markdown, "markdown");
     $output.classList.add("example-output");
-    $code.appendChild($output);
+
+    if ($scriptInput != null) $code.appendChild($scriptInput);
+    if ($input       != null) $code.appendChild($input);
+    if ($rawInput    != null) $code.appendChild($rawInput);
+    if ($output      != null) $code.appendChild($output);
 
     return $example;
 };

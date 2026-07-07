@@ -3,7 +3,22 @@ body {
 }
 
 .hidden {
-    display: none;
+    display: none !important;
+}
+
+.example {
+    margin-top: 1em;
+    margin-bottom: 1em;
+}
+
+.example-collapse {
+    aspect-ratio: 1;
+    min-width: 2em;
+}
+
+.example-collapse ~ * {
+    display: inline;
+    vertical-align: middle;
 }
 
 .example-code {
