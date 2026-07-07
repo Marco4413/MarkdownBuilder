@@ -70,7 +70,7 @@ export class MarkdownBuilder {
 
     /** @param {HTMLElement} $el */
     WriteElement($el) {
-        const tagName = $el.tagName.toUpperCase();
+        const tagName = $el.tagName;
         // @ts-ignore
         const writer = this.GetElementWriter(tagName);
         if (writer === DefaultElementWriter) {
@@ -140,12 +140,12 @@ export class MarkdownBuilder {
     /** @param {Node} node */
     WriteChildNodes(node) {
         for (const child of node.childNodes) {
-            const nodeName = child.nodeName.toUpperCase();
-            if (nodeName === "#COMMENT") continue;
+            const nodeName = child.nodeName;
+            if (nodeName === "#comment") continue;
             if (child instanceof HTMLElement) {
                 this.WriteElement(child);
             } else {
-                if (nodeName !== "#TEXT")
+                if (nodeName !== "#text")
                     console.warn(`node '${nodeName}' not handled`);
                 this.WriteText(child.textContent ?? "");
             }
