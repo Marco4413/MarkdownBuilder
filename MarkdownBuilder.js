@@ -137,19 +137,17 @@ export class MarkdownBuilder {
         return this;
     }
 
-    /** @param {Element} $el */
-    WriteChildNodes($el) {
-        for (const $child of $el.childNodes) {
-            const nodeName = $child.nodeName.toUpperCase();
+    /** @param {Node} node */
+    WriteChildNodes(node) {
+        for (const child of node.childNodes) {
+            const nodeName = child.nodeName.toUpperCase();
             if (nodeName === "#COMMENT") continue;
-            // @ts-ignore
-            if ($child.tagName == null) {
+            if (child instanceof HTMLElement) {
+                this.WriteElement(child);
+            } else {
                 if (nodeName !== "#TEXT")
                     console.warn(`node '${nodeName}' not handled`);
-                this.WriteText($child.textContent ?? "");
-            } else {
-                // @ts-ignore
-                this.WriteElement($child);
+                this.WriteText(child.textContent ?? "");
             }
         }
         return this;

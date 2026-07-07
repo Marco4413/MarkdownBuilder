@@ -37,7 +37,7 @@ export class MarkdownBuilder {
     WriteText(text: string): this;
     WriteRaw(text: string): this;
 
-    WriteChildNodes($element: Element): this;
+    WriteChildNodes(node: Node): this;
     Write(content: Writeable): this;
 
     WriteHeadingL(level: number, content: Writeable): this;
