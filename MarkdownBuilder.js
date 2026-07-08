@@ -500,10 +500,7 @@ MarkdownBuilder
         const src = $el.getAttribute("src");
 
         /** @type {ImageStyle} */
-        const style = {
-            width: 192,
-            style: "",
-        };
+        const style = {};
 
         if (self.options.getImageStyle != null) {
             const imageStyle = self.options.getImageStyle($el);
