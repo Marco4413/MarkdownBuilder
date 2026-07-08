@@ -226,7 +226,7 @@ export class MarkdownBuilder {
             this.WriteRaw(`<img src="${href}" alt="${alt}"`);
             if (style.width  != null) this.WriteRaw(` width="${style.width}px"`);
             if (style.height != null) this.WriteRaw(` height="${style.height}px"`);
-            if (style.style  != null) this.WriteRaw(` style="${style.style}px"`);
+            if (style.style  != null) this.WriteRaw(` style="${style.style}"`);
             return this.WriteRaw(">");
         }
 
