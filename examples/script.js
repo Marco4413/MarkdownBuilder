@@ -48,11 +48,25 @@ function CreateCodeBlock(code, languageId) {
     return $code;
 }
 
+/** @param {string} url */
+function UrlToId(url) {
+    let candidateId = url;
+    const lastSlashIndex = candidateId.lastIndexOf("/");
+    if (lastSlashIndex >= 0) candidateId = candidateId.substring(lastSlashIndex+1);
+
+    const lastDotIndex = candidateId.lastIndexOf(".");
+    if (lastDotIndex >= 0) candidateId = candidateId.substring(0, lastDotIndex);
+
+    if (candidateId.length <= 0) candidateId = url;
+
+    return candidateId.replaceAll(/[^a-zA-Z\-_]/g, "-");
+}
+
 /** @param {Element} $example */
-async function SetupExample($example) {
+async function SetupAndRunExample($example) {
     /**
      * @param {string} title
-     * @param {Element?} $element
+     * @param {HTMLElement?} $element
      */
     function WrapWithTitle(title, $element) {
         if ($element == null) return null;
@@ -67,22 +81,34 @@ async function SetupExample($example) {
         return { $w: $wrapper, $: $element };
     }
 
-    /** @type {(($input: Element) => Promise<string>|string)?} */
-    let runner = null;
+    const scriptUrl = $example.getAttribute("script");
+    if (scriptUrl == null) {
+        throw new Error("example with no script is not allowed");
+    }
+
+    const exampleId = UrlToId(scriptUrl);
+    const isLocationTarget = location.hash === `#${exampleId}`;
 
     const $code = document.createElement("div");
     $code.classList.add("example-code");
     $example.appendChild($code);
 
+    /** @param {boolean} [show] */
+    let toggleCollapse = (show) => true;
+
     const $collapse = $example.querySelector(".example-collapse");
     if ($collapse != null) {
-        $code.classList.add("hidden");
-        $collapse.textContent = ">";
-        $collapse.addEventListener("click", () => {
-            const isHidden = $code.classList.contains("hidden");
-            $collapse.textContent = isHidden ? "|" : ">";
-            $code.classList.toggle("hidden", !isHidden)
-        });
+        /** @param {boolean} [show] */
+        toggleCollapse = (show) => {
+            const showItem = show == null
+                ? $code.classList.contains("hidden") : show;
+            $collapse.textContent = showItem ? "|" : ">";
+            $code.classList.toggle("hidden", !showItem)
+            return showItem;
+        };
+
+        $collapse.addEventListener("click", () => toggleCollapse());
+        toggleCollapse(isLocationTarget);
     }
 
     let input, scriptInput, rawInput, output;
@@ -94,30 +120,43 @@ async function SetupExample($example) {
         $code.appendChild(input.$w);
     }
 
-    const script = $example.getAttribute("script");
-    if (script == null) return $example;
+    const $exampleTitle = $example.querySelector(".example-title");
+    if ($exampleTitle != null) {
+        $exampleTitle.id = exampleId;
 
-    try {
-        const module = await import(script);
-        runner = module.default;
-    } catch (error) {
-        console.error(error);
+        /** @type {HTMLAnchorElement?} */
+        const $anchor = $exampleTitle.querySelector("a:not([href])");
+        if ($anchor != null) {
+            $anchor.href = scriptUrl;
+            $anchor.addEventListener("click", ev => {
+                if (ev.ctrlKey) {
+                    ev.preventDefault();
+
+                    location.hash = `#${exampleId}`;
+                    navigator.clipboard.writeText(location.href);
+                    toggleCollapse(true);
+                }
+            });
+        }
     }
-
-    if (runner == null) return $example;
 
     if (!$example.hasAttribute("no-script-input")) {
         const SCRIPT_SECTION = /\/\/ @script-start(?:\r\n|\n)(.*)\/\/ @script-end(?:\r\n|\n)/s;
-        let scriptText = await fetch(script).then(r => r.text());
+        const scriptRequest = await fetch(scriptUrl);
+        if (scriptRequest.ok) {
+            let scriptText = await scriptRequest.text();
 
-        const scriptMatch = SCRIPT_SECTION.exec(scriptText);
-        if (scriptMatch != null) {
-            scriptText = scriptMatch[1].trimEnd();
+            const scriptMatch = SCRIPT_SECTION.exec(scriptText);
+            if (scriptMatch != null) {
+                scriptText = scriptMatch[1].trimEnd();
+            }
+
+            scriptInput = WrapWithTitle("Script", CreateCodeBlock(
+                    RealignText(scriptText), "javascript"));
+            scriptInput?.$.classList.add("example-script-input");
+        } else {
+            console.warn(`could not load '${scriptUrl}': ${scriptRequest.status} - ${scriptRequest.statusText}`);
         }
-
-        scriptInput = WrapWithTitle("Script", CreateCodeBlock(
-                RealignText(scriptText), "javascript"));
-        scriptInput?.$.classList.add("example-script-input");
     }
 
     if (input != null && !$example.hasAttribute("no-raw-input")) {
@@ -126,30 +165,36 @@ async function SetupExample($example) {
         rawInput?.$.classList.add("example-raw-input");
     }
 
-    let markdown = "";
-    try {
-        markdown = await runner(
-                input?.$ ?? document.createElement("div"));
-    } catch (error) {
-        console.error(error);
-    }
-
-    output = WrapWithTitle("Output", CreateCodeBlock(markdown, "markdown"));
+    output = WrapWithTitle("Output", CreateCodeBlock("", "markdown"));
     output?.$.classList.add("example-output");
-
-    // if ($scriptInput != null) $code.appendChild(WrapWithTitle("Script",    $scriptInput));
-    // if ($input       != null) $code.appendChild(WrapWithTitle("Input",     $input));
-    // if ($rawInput    != null) $code.appendChild(WrapWithTitle("Raw Input", $rawInput));
-    // if ($output      != null) $code.appendChild(WrapWithTitle("Output",    $output));
 
     if (scriptInput != null) $code.appendChild(scriptInput.$w);
     if (input       != null) $code.appendChild(input.$w);
     if (rawInput    != null) $code.appendChild(rawInput.$w);
     if (output      != null) $code.appendChild(output.$w);
 
+    if (isLocationTarget) $exampleTitle?.scrollIntoView({ behavior: "smooth" });
+
+    try { // run example
+        const module = await import(scriptUrl);
+        /** @type {(($input: Element) => Promise<string>|string)?} */
+        const runner = module.default;
+        if (runner == null) {
+            throw new Error(`example '${scriptUrl}' does not provide a runner`);
+        }
+
+        const markdown = await runner(
+                input?.$ ?? document.createElement("div"));
+        if (output != null) output.$.innerText = markdown;
+    } catch (error) {
+        $example.classList.add("example-error");
+        throw error;
+    }
+
     return $example;
 };
 
 window.addEventListener("load", () => {
-    document.querySelectorAll(".example").forEach(SetupExample);
+    document.querySelectorAll(".example").forEach($example =>
+            SetupAndRunExample($example).catch(console.error));
 });

@@ -11,6 +11,10 @@ body {
     margin-bottom: 1em;
 }
 
+.example-error .example-code-title {
+    background-color: rgba(127, 25, 25, 0.5);
+}
+
 .example-collapse {
     aspect-ratio: 1;
     min-width: 2em;
