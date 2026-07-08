@@ -49,8 +49,8 @@ export class MarkdownBuilder {
     WriteListK(kind: ListKind, content: Writeable): this;
     WriteListItem(content: Writeable): this;
 
-    WriteCodeBlock(text: string, languageId?: string): this;
-    WriteCode(text: string): this;
+    WriteCodeBlock(content: Node|string, languageId?: string): this;
+    WriteCode(content: Node|string): this;
 
     //----------------------------------------
 
@@ -76,3 +76,6 @@ export class MarkdownBuilder {
     static GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
     static GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
 }
+
+/** traverses `node`, concatenates all text and handles `<br>` */
+function ExtractRawText(node: Node): string;

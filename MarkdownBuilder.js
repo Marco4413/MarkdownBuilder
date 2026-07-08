@@ -272,10 +272,11 @@ export class MarkdownBuilder {
     }
 
     /**
-     * @param {string} text
+     * @param {Node|string} content
      * @param {string} [languageId]
      */
-    WriteCodeBlock(text, languageId="") {
+    WriteCodeBlock(content, languageId="") {
+        const text = typeof content === "string" ? content : ExtractRawText(content);
         const backticks = this.#ComputeSafeBackticks(text, 3);
         return this
             .WriteHardLine()
@@ -288,20 +289,22 @@ export class MarkdownBuilder {
             .WriteHardLine();
     }
 
-    /** @param {string} text */
-    WriteCode(text) {
+    /** @param {Node|string} content */
+    WriteCode(content) {
         let command = "";
         if (this.#bold)   command += "**";
         if (this.#italic) command += "*";
 
+        let text = typeof content === "string" ? content : ExtractRawText(content);
         if (text.startsWith("`")) text = " " + text;
         if (text.endsWith("`"))   text = text + " ";
+        text = text.replaceAll(/\n/g, " ");
 
         const backticks = this.#ComputeSafeBackticks(text, 1);
         return this
             .WriteRaw(command)
             .WriteRaw(backticks)
-            .WriteRaw(text.replaceAll(/\n/g, " "))
+            .WriteRaw(text)
             .WriteRaw(backticks)
             .WriteRaw(command)
     }
@@ -444,6 +447,29 @@ export class MarkdownBuilder {
     }
 }
 
+/** @param {Node} node */
+export function ExtractRawText(node) {
+    let text = "";
+    const nodes = [node];
+    while (nodes.length > 0) {
+        node = /** @type {Node} */ (nodes.pop());
+        const nodeName = node.nodeName;
+        if (nodeName === "#comment") continue;
+        if (nodeName === "#text") {
+            text += node.textContent ?? "";
+        } else if (nodeName === "BR") {
+            text += "\n";
+        } else if (nodeName.startsWith("#")) {
+            console.warn(`node '${node.nodeName}' not handled`);
+        } else {
+            for (let i = node.childNodes.length-1; i >= 0; --i) {
+                nodes.push(node.childNodes.item(i));
+            }
+        }
+    }
+    return text;
+};
+
 MarkdownBuilder
     .RegisterElementWriter("hr",     (self, $el) => self.WriteSeparator())
     .RegisterElementWriter("h1",     (self, $el) => self.WriteHeadingL(1, $el))
@@ -452,12 +478,12 @@ MarkdownBuilder
     .RegisterElementWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
     .RegisterElementWriter("body",   (self, $el) => self.WriteParagraph($el))
     .RegisterElementWriter("p",      (self, $el) => self.WriteParagraph($el))
-    .RegisterElementWriter("pre",    (self, $el) => self.WriteCodeBlock($el.innerText))
+    .RegisterElementWriter("pre",    (self, $el) => self.WriteCodeBlock($el))
     .RegisterElementWriter("ul",     (self, $el) => self.WriteListK("UL", $el))
     .RegisterElementWriter("ol",     (self, $el) => self.WriteListK("OL", $el))
     .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
-    .RegisterElementWriter("code",   (self, $el) => self.WriteCode($el.innerText))
+    .RegisterElementWriter("code",   (self, $el) => self.WriteCode($el))
     .RegisterElementWriter("var",    (self, $el) => self.WriteItalic($el))
     .RegisterElementWriter("kbd",    (self, $el) => self.WriteChildNodes($el))
     .RegisterElementWriter("samp",   (self, $el) => self.WriteChildNodes($el))
