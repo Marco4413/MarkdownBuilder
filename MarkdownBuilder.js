@@ -142,12 +142,12 @@ export class MarkdownBuilder {
         for (const child of node.childNodes) {
             const nodeName = child.nodeName;
             if (nodeName === "#comment") continue;
-            if (child instanceof HTMLElement) {
+            if (nodeName === "#text") {
+                this.WriteText(child.textContent ?? "");
+            } else if (child instanceof HTMLElement) {
                 this.WriteElement(child);
             } else {
-                if (nodeName !== "#text")
-                    console.warn(`node '${nodeName}' not handled`);
-                this.WriteText(child.textContent ?? "");
+                console.warn(`node '${nodeName}' not handled`);
             }
         }
         return this;
