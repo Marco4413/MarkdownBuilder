@@ -14,10 +14,10 @@ export interface MarkdownOptions {
 export type Writer = (self: MarkdownBuilder) => MarkdownBuilder;
 export type Writeable = Writer|Node|string;
 
-export type ElementWriter<T extends HTMLElement> = (self: MarkdownBuilder, $element: T) => MarkdownBuilder;
-export type ElementWriterOverride<T extends HTMLElement> = (writer: ElementWriter<T>) => ElementWriter<T>;
+export type ElementWriter<T extends Element> = (self: MarkdownBuilder, $element: T) => MarkdownBuilder;
+export type ElementWriterOverride<T extends Element> = (writer: ElementWriter<T>) => ElementWriter<T>;
 
-export const DefaultElementWriter: ElementWriter<HTMLElement>;
+export const DefaultElementWriter: ElementWriter<Element>;
 
 export type ListKind = "OL"|"UL";
 
@@ -25,7 +25,7 @@ export class MarkdownBuilder {
     constructor(opt?: MarkdownOptions);
     get options(): MarkdownOptions;
 
-    WriteElement($element: HTMLElement): this;
+    WriteElement($element: Element): this;
     Build(): string;
 
     //----------------------------------------
@@ -67,6 +67,12 @@ export class MarkdownBuilder {
 
     GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
     GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
+
+    //----------------------------------------
+
+    OverrideXMLWriter(tagName: string, override: ElementWriterOverride<Element>): this;
+    SetXMLWriter(tagName: string, writer: ElementWriter<Element>): this;
+    GetXMLWriter(tagName: string): ElementWriter<Element>;
 
     //----------------------------------------
 

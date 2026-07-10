@@ -21,16 +21,16 @@
  */
 
 /**
- * @template {HTMLElement} T
+ * @template {Element} T
  * @typedef {(self: MarkdownBuilder, $element: T) => MarkdownBuilder} ElementWriter
  */
 
 /**
- * @template {HTMLElement} T
+ * @template {Element} T
  * @typedef {(writer: ElementWriter<T>) => ElementWriter<T>} ElementWriterOverride
  */
 
-/** @type {ElementWriter<HTMLElement>} */
+/** @type {ElementWriter<Element>} */
 export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
 
 /** @typedef {"OL"|"UL"} ListKind */
@@ -38,6 +38,8 @@ export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
 export class MarkdownBuilder {
     /** @type {Map<string, ElementWriter<HTMLElement>>} */
     #localWriters;
+    /** @type {Map<string, ElementWriter<Element>>} */
+    #localXMLWriters;
 
     /** @type {MarkdownOptions} */
     #options;
@@ -58,7 +60,8 @@ export class MarkdownBuilder {
 
     /** @param {MarkdownOptions} [opt] taken by reference, may mutate (but shouldn't) */
     constructor(opt={}) {
-        this.#localWriters = new Map();
+        this.#localWriters    = new Map();
+        this.#localXMLWriters = new Map();
         this.#options = opt;
         this.#lines = [""];
         this.#list  = null;
@@ -68,15 +71,29 @@ export class MarkdownBuilder {
 
     get options() { return this.#options; }
 
-    /** @param {HTMLElement} $el */
+    /** @param {Element} $el */
     WriteElement($el) {
         const tagName = $el.tagName;
-        // @ts-ignore
-        const writer = this.GetElementWriter(tagName);
-        if (writer === DefaultElementWriter) {
-            console.warn(`tag '${tagName}' is using the default element writer`);
+        if ($el instanceof HTMLElement) {
+            // @ts-ignore
+            let writer = this.GetElementWriter(tagName);
+            if (writer === DefaultElementWriter)
+                writer = this.GetXMLWriter(tagName);
+
+            if (writer === DefaultElementWriter) {
+                console.warn(`tag '${tagName}' is using the default element writer`);
+            }
+
+            writer(this, $el);
+        } else {
+            let writer = this.GetXMLWriter(tagName);
+
+            if (writer === DefaultElementWriter) {
+                console.warn(`tag '${tagName}' is using the default element writer`);
+            }
+
+            writer(this, $el);
         }
-        writer(this, $el);
         return this;
     }
 
@@ -144,7 +161,7 @@ export class MarkdownBuilder {
             if (nodeName === "#comment") continue;
             if (nodeName === "#text") {
                 this.WriteText(child.textContent ?? "");
-            } else if (child instanceof HTMLElement) {
+            } else if (child instanceof Element) {
                 this.WriteElement(child);
             } else {
                 console.warn(`node '${nodeName}' not handled`);
@@ -381,7 +398,7 @@ export class MarkdownBuilder {
     /**
      * @template {keyof HTMLElementTagNameMap} K
      * @param {K} tagName
-     * @param {(writer: ElementWriter<HTMLElementTagNameMap[K]>) => ElementWriter<HTMLElementTagNameMap[K]>} override
+     * @param {ElementWriterOverride<HTMLElementTagNameMap[K]>} override
      */
     OverrideElementWriter(tagName, override) {
         const writer = this.GetElementWriter(tagName);
@@ -412,6 +429,35 @@ export class MarkdownBuilder {
      */
     GetElementWriter(tagName) {
         return this.#localWriters.get(tagName.toUpperCase()) ?? MarkdownBuilder.GetElementWriter(tagName);
+    }
+
+    //----------------------------------------
+
+    /**
+     * @param {string} tagName
+     * @param {ElementWriterOverride<Element>} override
+     */
+    OverrideXMLWriter(tagName, override) {
+        const writer = this.GetXMLWriter(tagName);
+        this.#localXMLWriters.set(tagName, override(writer));
+        return this;
+    }
+
+    /**
+     * @param {string} tagName
+     * @param {ElementWriter<Element>} writer
+     */
+    SetXMLWriter(tagName, writer) {
+        this.#localXMLWriters.set(tagName, writer);
+        return this;
+    }
+
+    /**
+     * @param {string} tagName
+     * @returns {ElementWriter<Element>}
+     */
+    GetXMLWriter(tagName) {
+        return this.#localXMLWriters.get(tagName) ?? DefaultElementWriter;
     }
 
     //----------------------------------------
