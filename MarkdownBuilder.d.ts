@@ -86,4 +86,4 @@ export class MarkdownBuilder {
 }
 
 /** traverses `node`, concatenates all text and handles `<br>` */
-function ExtractRawText(node: Node): string;
+export function ExtractRawText(node: Node): string;
