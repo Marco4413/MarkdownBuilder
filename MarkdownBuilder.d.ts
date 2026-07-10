@@ -9,6 +9,8 @@ export interface ImageStyle {
 export interface MarkdownOptions {
     baseUrl?: URL|string;
     getImageStyle?: ($img: HTMLImageElement) => ImageStyle;
+    /** defaults to true. currently controls logging for unhandled elements */
+    enableLogging?: boolean;
 }
 
 export type Writer = (self: MarkdownBuilder) => MarkdownBuilder;

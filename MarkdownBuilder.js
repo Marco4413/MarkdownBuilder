@@ -13,6 +13,7 @@
  * @typedef {object} MarkdownOptions
  * @property {URL|string} [baseUrl]
  * @property {($img: HTMLImageElement) => ImageStyle} [getImageStyle]
+ * @property {boolean} [enableLogging] defaults to true. currently controls logging for unhandled elements
  */
 
 /**
@@ -80,7 +81,7 @@ export class MarkdownBuilder {
             if (writer === DefaultElementWriter)
                 writer = this.GetXMLWriter(tagName);
 
-            if (writer === DefaultElementWriter) {
+            if (writer === DefaultElementWriter && (this.#options.enableLogging ?? true)) {
                 console.warn(`tag '${tagName}' is using the default element writer`);
             }
 
@@ -88,7 +89,7 @@ export class MarkdownBuilder {
         } else {
             let writer = this.GetXMLWriter(tagName);
 
-            if (writer === DefaultElementWriter) {
+            if (writer === DefaultElementWriter && (this.#options.enableLogging ?? true)) {
                 console.warn(`tag '${tagName}' is using the default element writer`);
             }
 
