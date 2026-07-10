@@ -37,7 +37,7 @@ export const DefaultElementWriter = (self, $el) => self.WriteChildNodes($el);
 
 export class MarkdownBuilder {
     /** @type {Map<string, ElementWriter<HTMLElement>>} */
-    #localWriters;
+    #localHTMLWriters;
     /** @type {Map<string, ElementWriter<Element>>} */
     #localXMLWriters;
 
@@ -60,8 +60,8 @@ export class MarkdownBuilder {
 
     /** @param {MarkdownOptions} [opt] taken by reference, may mutate (but shouldn't) */
     constructor(opt={}) {
-        this.#localWriters    = new Map();
-        this.#localXMLWriters = new Map();
+        this.#localHTMLWriters = new Map();
+        this.#localXMLWriters  = new Map();
         this.#options = opt;
         this.#lines = [""];
         this.#list  = null;
@@ -76,7 +76,7 @@ export class MarkdownBuilder {
         const tagName = $el.tagName;
         if ($el instanceof HTMLElement) {
             // @ts-ignore
-            let writer = this.GetElementWriter(tagName);
+            let writer = this.GetHTMLWriter(tagName);
             if (writer === DefaultElementWriter)
                 writer = this.GetXMLWriter(tagName);
 
@@ -400,9 +400,9 @@ export class MarkdownBuilder {
      * @param {K} tagName
      * @param {ElementWriterOverride<HTMLElementTagNameMap[K]>} override
      */
-    OverrideElementWriter(tagName, override) {
-        const writer = this.GetElementWriter(tagName);
-        this.#localWriters.set(
+    OverrideHTMLWriter(tagName, override) {
+        const writer = this.GetHTMLWriter(tagName);
+        this.#localHTMLWriters.set(
                 tagName.toUpperCase(),
                 /** @type {ElementWriter<HTMLElement>} */
                 (override(writer)));
@@ -414,8 +414,8 @@ export class MarkdownBuilder {
      * @param {K} tagName
      * @param {ElementWriter<HTMLElementTagNameMap[K]>} writer
      */
-    SetElementWriter(tagName, writer) {
-        this.#localWriters.set(
+    SetHTMLWriter(tagName, writer) {
+        this.#localHTMLWriters.set(
                 tagName.toUpperCase(),
                 /** @type {ElementWriter<HTMLElement>} */
                 (writer));
@@ -427,8 +427,8 @@ export class MarkdownBuilder {
      * @param {K} tagName
      * @returns {ElementWriter<HTMLElementTagNameMap[K]>}
      */
-    GetElementWriter(tagName) {
-        return this.#localWriters.get(tagName.toUpperCase()) ?? MarkdownBuilder.GetElementWriter(tagName);
+    GetHTMLWriter(tagName) {
+        return this.#localHTMLWriters.get(tagName.toUpperCase()) ?? MarkdownBuilder.GetHTMLWriter(tagName);
     }
 
     //----------------------------------------
@@ -463,20 +463,20 @@ export class MarkdownBuilder {
     //----------------------------------------
 
     /** @type {Map<string, ElementWriter<HTMLElement>>} */
-    static #globalWriters = new Map();
+    static #globalHTMLWriters = new Map();
 
     /**
      * @template {keyof HTMLElementTagNameMap} K
      * @param {K} tagName
      * @param {ElementWriter<HTMLElementTagNameMap[K]>} writer
      */
-    static RegisterElementWriter(tagName, writer) {
-        if (MarkdownBuilder.GetElementWriter(tagName) !== DefaultElementWriter) {
-            const message = `overwriting existing '${tagName}' global writer, use builder.OverrideElementWriter() instead`;
+    static RegisterHTMLWriter(tagName, writer) {
+        if (MarkdownBuilder.GetHTMLWriter(tagName) !== DefaultElementWriter) {
+            const message = `overwriting existing '${tagName}' global HTML writer, use builder.OverrideElementWriter() instead`;
             console.warn(message);
             console.trace(message);
         }
-        MarkdownBuilder.#globalWriters.set(
+        MarkdownBuilder.#globalHTMLWriters.set(
                 tagName.toUpperCase(),
                 /** @type {ElementWriter<HTMLElement>} */
                 (writer));
@@ -488,8 +488,8 @@ export class MarkdownBuilder {
      * @param {K} tagName
      * @returns {ElementWriter<HTMLElementTagNameMap[K]>}
      */
-    static GetElementWriter(tagName) {
-        return MarkdownBuilder.#globalWriters.get(tagName.toUpperCase()) ?? DefaultElementWriter;
+    static GetHTMLWriter(tagName) {
+        return MarkdownBuilder.#globalHTMLWriters.get(tagName.toUpperCase()) ?? DefaultElementWriter;
     }
 }
 
@@ -517,31 +517,31 @@ export function ExtractRawText(node) {
 };
 
 MarkdownBuilder
-    .RegisterElementWriter("hr",     (self, $el) => self.WriteSeparator())
-    .RegisterElementWriter("h1",     (self, $el) => self.WriteHeadingL(1, $el))
-    .RegisterElementWriter("h2",     (self, $el) => self.WriteHeadingL(2, $el))
-    .RegisterElementWriter("h3",     (self, $el) => self.WriteHeadingL(3, $el))
-    .RegisterElementWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
-    .RegisterElementWriter("body",   (self, $el) => self.WriteParagraph($el))
-    .RegisterElementWriter("p",      (self, $el) => self.WriteParagraph($el))
-    .RegisterElementWriter("pre",    (self, $el) => self.WriteCodeBlock($el))
-    .RegisterElementWriter("ul",     (self, $el) => self.WriteListK("UL", $el))
-    .RegisterElementWriter("ol",     (self, $el) => self.WriteListK("OL", $el))
-    .RegisterElementWriter("span",   (self, $el) => self.WriteChildNodes($el))
-    .RegisterElementWriter("label",  (self, $el) => self.WriteChildNodes($el))
-    .RegisterElementWriter("code",   (self, $el) => self.WriteCode($el))
-    .RegisterElementWriter("var",    (self, $el) => self.WriteItalic($el))
-    .RegisterElementWriter("kbd",    (self, $el) => self.WriteChildNodes($el))
-    .RegisterElementWriter("samp",   (self, $el) => self.WriteChildNodes($el))
-    .RegisterElementWriter("li",     (self, $el) => self.WriteListItem($el))
-    .RegisterElementWriter("b",      (self, $el) => self.WriteBold($el))
-    .RegisterElementWriter("i",      (self, $el) => self.WriteItalic($el))
-    .RegisterElementWriter("br",     (self, $el) => self.WriteHardLine())
-    .RegisterElementWriter("script", (self, $el) => self)
-    .RegisterElementWriter("canvas", (self, $el) => self)
-    .RegisterElementWriter("a",      (self, $el) => self.WriteLink($el, $el.getAttribute("href")))
-    .RegisterElementWriter("div",    (self, $el) => self.WriteParagraph($el))
-    .RegisterElementWriter("img",    (self, $el) => {
+    .RegisterHTMLWriter("hr",     (self, $el) => self.WriteSeparator())
+    .RegisterHTMLWriter("h1",     (self, $el) => self.WriteHeadingL(1, $el))
+    .RegisterHTMLWriter("h2",     (self, $el) => self.WriteHeadingL(2, $el))
+    .RegisterHTMLWriter("h3",     (self, $el) => self.WriteHeadingL(3, $el))
+    .RegisterHTMLWriter("h4",     (self, $el) => self.WriteHeadingL(4, $el))
+    .RegisterHTMLWriter("body",   (self, $el) => self.WriteParagraph($el))
+    .RegisterHTMLWriter("p",      (self, $el) => self.WriteParagraph($el))
+    .RegisterHTMLWriter("pre",    (self, $el) => self.WriteCodeBlock($el))
+    .RegisterHTMLWriter("ul",     (self, $el) => self.WriteListK("UL", $el))
+    .RegisterHTMLWriter("ol",     (self, $el) => self.WriteListK("OL", $el))
+    .RegisterHTMLWriter("span",   (self, $el) => self.WriteChildNodes($el))
+    .RegisterHTMLWriter("label",  (self, $el) => self.WriteChildNodes($el))
+    .RegisterHTMLWriter("code",   (self, $el) => self.WriteCode($el))
+    .RegisterHTMLWriter("var",    (self, $el) => self.WriteItalic($el))
+    .RegisterHTMLWriter("kbd",    (self, $el) => self.WriteChildNodes($el))
+    .RegisterHTMLWriter("samp",   (self, $el) => self.WriteChildNodes($el))
+    .RegisterHTMLWriter("li",     (self, $el) => self.WriteListItem($el))
+    .RegisterHTMLWriter("b",      (self, $el) => self.WriteBold($el))
+    .RegisterHTMLWriter("i",      (self, $el) => self.WriteItalic($el))
+    .RegisterHTMLWriter("br",     (self, $el) => self.WriteHardLine())
+    .RegisterHTMLWriter("script", (self, $el) => self)
+    .RegisterHTMLWriter("canvas", (self, $el) => self)
+    .RegisterHTMLWriter("a",      (self, $el) => self.WriteLink($el, $el.getAttribute("href")))
+    .RegisterHTMLWriter("div",    (self, $el) => self.WriteParagraph($el))
+    .RegisterHTMLWriter("img",    (self, $el) => {
         const alt = $el.getAttribute("alt") ?? "";
         const src = $el.getAttribute("src");
 

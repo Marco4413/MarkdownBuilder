@@ -59,14 +59,14 @@ export class MarkdownBuilder {
 
     //----------------------------------------
 
-    OverrideElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, override: ElementWriterOverride<HTMLElementTagNameMap[K]>): this;
-    OverrideElementWriter(tagName: string, override: ElementWriterOverride<HTMLElement>): this;
+    OverrideHTMLWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, override: ElementWriterOverride<HTMLElementTagNameMap[K]>): this;
+    OverrideHTMLWriter(tagName: string, override: ElementWriterOverride<HTMLElement>): this;
 
-    SetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): this;
-    SetElementWriter(tagName: string, writer: ElementWriter<HTMLElement>): this;
+    SetHTMLWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): this;
+    SetHTMLWriter(tagName: string, writer: ElementWriter<HTMLElement>): this;
 
-    GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
-    GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
+    GetHTMLWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
+    GetHTMLWriter(tagName: string): ElementWriter<HTMLElement>;
 
     //----------------------------------------
 
@@ -76,11 +76,11 @@ export class MarkdownBuilder {
 
     //----------------------------------------
 
-    static RegisterElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): typeof MarkdownBuilder;
-    static RegisterElementWriter(tagName: string, writer: ElementWriter<HTMLElement>): typeof MarkdownBuilder;
+    static RegisterHTMLWriter<K extends keyof HTMLElementTagNameMap>(tagName: K, writer: ElementWriter<HTMLElementTagNameMap[K]>): typeof MarkdownBuilder;
+    static RegisterHTMLWriter(tagName: string, writer: ElementWriter<HTMLElement>): typeof MarkdownBuilder;
 
-    static GetElementWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
-    static GetElementWriter(tagName: string): ElementWriter<HTMLElement>;
+    static GetHTMLWriter<K extends keyof HTMLElementTagNameMap>(tagName: K): ElementWriter<HTMLElementTagNameMap[K]>;
+    static GetHTMLWriter(tagName: string): ElementWriter<HTMLElement>;
 }
 
 /** traverses `node`, concatenates all text and handles `<br>` */
