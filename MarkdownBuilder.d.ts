@@ -39,7 +39,10 @@ export class MarkdownBuilder {
     WriteText(text: string): this;
     WriteRaw(text: string): this;
 
+    WriteNode(node: Node): this;
     WriteChildNodes(node: Node): this;
+    /** `Node` is dispatched to `this.WriteChildNodes(content)`.
+        use `this.WriteNode(node)` to write both node and its children */
     Write(content: Writeable): this;
 
     WriteHeadingL(level: number, content: Writeable): this;

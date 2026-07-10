@@ -156,18 +156,23 @@ export class MarkdownBuilder {
     }
 
     /** @param {Node} node */
-    WriteChildNodes(node) {
-        for (const child of node.childNodes) {
-            const nodeName = child.nodeName;
-            if (nodeName === "#comment") continue;
-            if (nodeName === "#text") {
-                this.WriteText(child.textContent ?? "");
-            } else if (child instanceof Element) {
-                this.WriteElement(child);
-            } else {
-                console.warn(`node '${nodeName}' not handled`);
-            }
+    WriteNode(node) {
+        const nodeName = node.nodeName;
+        if (nodeName === "#comment") return this;
+        if (nodeName === "#text") {
+            this.WriteText(node.textContent ?? "");
+        } else if (node instanceof Element) {
+            this.WriteElement(node);
+        } else {
+            console.warn(`node '${nodeName}' not handled`);
         }
+        return this;
+    }
+
+    /** @param {Node} node */
+    WriteChildNodes(node) {
+        for (const child of node.childNodes)
+            this.WriteNode(child)
         return this;
     }
 
